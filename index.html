@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blank</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --parchment:  #F2EBD9;
+  --parchment2: #E8DCC8;
+  --parchment3: #D4C4A0;
+  --ink:        #2C2416;
+  --ink2:       #4A3C28;
+  --ink3:       #7A6A50;
+  --moss:       #4A6B3A;
+  --leaf:       #7A9B68;
+  --water:      #4A7080;
+  --amber:      #C8902A;
+  --panel-w:    360px;
+  --ease:       cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #1a140a;
+  font-family: 'DM Mono', monospace;
+  font-weight: 300;
+  color: var(--ink);
+}
+
+/* ── Splash screen ── */
+#splash {
+  position: fixed; inset: 0; z-index: 200;
+  background: #0e0b06;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  transition: opacity 1.2s var(--ease);
+}
+#splash.gone { opacity: 0; pointer-events: none; }
+
+.splash-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(48px, 8vw, 80px);
+  font-weight: 300; font-style: italic;
+  color: var(--parchment);
+  opacity: 0; animation: riseIn 1.2s 0.3s ease forwards;
+  letter-spacing: 0.02em;
+}
+.splash-sub {
+  font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
+  color: var(--ink3); margin-top: 14px;
+  opacity: 0; animation: riseIn 1s 0.7s ease forwards;
+}
+.splash-hint {
+  position: absolute; bottom: 40px;
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(120,110,90,0.5);
+  opacity: 0; animation: riseIn 1s 1.2s ease forwards;
+  cursor: pointer;
+}
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── 3D Canvas ── */
+#viewer-container {
+  position: fixed; inset: 0; z-index: 1;
+}
+#viewer-container canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ── Loading overlay ── */
+#world-loader {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(14, 11, 6, 0.85);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s ease;
+  backdrop-filter: blur(4px);
+}
+#world-loader.active { opacity: 1; pointer-events: all; }
+
+.wl-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px; font-style: italic; font-weight: 300;
+  color: var(--parchment); margin-bottom: 6px;
+}
+.wl-sub { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink3); margin-bottom: 32px; }
+.wl-spinner {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(242,235,217,0.1);
+  border-top-color: var(--parchment3);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── HUD ── */
+#hud {
+  position: fixed; inset: 0; z-index: 10;
+  pointer-events: none;
+}
+
+/* Panel toggle button */
+.hud-panel-btn {
+  position: absolute; top: 28px; left: 28px;
+  pointer-events: all;
+  width: 44px; height: 44px;
+  background: rgba(242,235,217,0.12);
+  border: 1px solid rgba(242,235,217,0.2);
+  border-radius: 8px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 5px;
+  cursor: pointer; backdrop-filter: blur(8px);
+  transition: all 0.2s;
+}
+.hud-panel-btn:hover { background: rgba(242,235,217,0.22); }
+.hud-panel-btn span {
+  display: block; width: 18px; height: 1px;
+  background: var(--parchment); opacity: 0.8;
+  transition: all 0.2s;
+}
+
+/* Current world name */
+.hud-world-name {
+  position: absolute; top: 34px; left: 90px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 18px; font-style: italic; font-weight: 300;
+  color: rgba(242,235,217,0.75);
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+/* Audio controls */
+.hud-audio {
+  position: absolute; bottom: 28px; right: 28px;
+  pointer-events: all;
+  display: flex; gap: 8px; align-items: center;
+}
+.audio-btn {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(242,235,217,0.1);
+  border: 1px solid rgba(242,235,217,0.18);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: rgba(242,235,217,0.6); font-size: 14px;
+  transition: all 0.2s; backdrop-filter: blur(8px);
+  position: relative;
+}
+.audio-btn:hover { background: rgba(242,235,217,0.2); color: var(--parchment); }
+.audio-btn.active { background: rgba(200,144,42,0.2); border-color: rgba(200,144,42,0.4); color: var(--amber); }
+.audio-btn .tooltip {
+  position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  background: rgba(14,11,6,0.9); color: var(--parchment3);
+  font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 4px 8px; border-radius: 4px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s;
+}
+.audio-btn:hover .tooltip { opacity: 1; }
+
+/* Controls hint */
+.hud-hint {
+  position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+  font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: rgba(242,235,217,0.25); white-space: nowrap; pointer-events: none;
+}
+
+/* ── Coordinate explorer ── */
+#coords {
+  position: absolute; bottom: 28px; left: 28px;
+  pointer-events: all;
+  background: rgba(14,11,6,0.78);
+  border: 1px solid rgba(242,235,217,0.12);
+  border-radius: 8px; padding: 12px 16px;
+  backdrop-filter: blur(8px);
+  display: none; min-width: 180px;
+}
+#coords.visible { display: block; }
+.coords-title { font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(242,235,217,0.3); margin-bottom: 8px; }
+.coords-row { font-size: 12px; color: rgba(242,235,217,0.8); line-height: 1.8; }
+.coords-row span { color: var(--amber); display: inline-block; width: 14px; }
+.coords-copy { margin-top: 10px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(242,235,217,0.3); background: none; border: none; cursor: pointer; padding: 0; transition: color 0.2s; font-family: 'DM Mono', monospace; width: 100%; text-align: left; }
+.coords-copy:hover { color: var(--amber); }
+
+/* Explorer mode toggle */
+.hud-explore-btn {
+  position: absolute; top: 28px; right: 28px;
+  pointer-events: all;
+  padding: 8px 14px;
+  background: rgba(242,235,217,0.08);
+  border: 1px solid rgba(242,235,217,0.15);
+  border-radius: 8px; font-family: 'DM Mono', monospace;
+  font-size: 10px; font-weight: 300; letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(242,235,217,0.45); cursor: pointer; transition: all 0.2s;
+  backdrop-filter: blur(8px);
+}
+.hud-explore-btn:hover { background: rgba(242,235,217,0.15); color: var(--parchment); }
+.hud-explore-btn.active { background: rgba(200,144,42,0.15); border-color: rgba(200,144,42,0.35); color: var(--amber); }
+
+/* ── Zone notification (center screen) ── */
+#zone-notify {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  pointer-events: none; text-align: center;
+  opacity: 0; transition: opacity 0.8s ease;
+}
+#zone-notify.show { opacity: 1; }
+.zone-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(28px, 5vw, 52px); font-style: italic; font-weight: 300;
+  color: rgba(242,235,217,0.9); text-shadow: 0 2px 24px rgba(0,0,0,0.9);
+}
+.zone-sub { font-size: 11px; color: rgba(242,235,217,0.4); margin-top: 6px; font-style: italic; letter-spacing: 0.06em; }
+
+/* ── Zone lore card (bottom left) ── */
+#zone-card {
+  position: absolute; bottom: 28px; left: 28px;
+  width: 250px;
+  background: rgba(14,11,6,0.82);
+  border: 1px solid rgba(242,235,217,0.1);
+  border-radius: 10px; padding: 16px 18px;
+  backdrop-filter: blur(10px);
+  opacity: 0; pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+#zone-card.visible { opacity: 1; pointer-events: all; transform: translateY(0); }
+.zc-zone-label { font-size: 8px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--amber); margin-bottom: 5px; }
+.zc-name { font-family: 'Cormorant Garamond', serif; font-size: 17px; font-style: italic; color: var(--parchment); margin-bottom: 8px; }
+.zc-text { font-size: 11px; color: rgba(242,235,217,0.5); line-height: 1.65; }
+
+/* ── Side Panel ── */
+#panel {
+  position: fixed; top: 0; left: 0; bottom: 0;
+  width: var(--panel-w);
+  z-index: 100;
+  transform: translateX(-100%);
+  transition: transform 0.5s var(--ease);
+  display: flex; flex-direction: column;
+}
+#panel.open { transform: translateX(0); }
+
+.panel-bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #F0E8D2 0%, #EAE0C8 100%);
+  box-shadow: 4px 0 40px rgba(0,0,0,0.4);
+}
+
+/* Texture overlay */
+.panel-bg::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.6; pointer-events: none;
+}
+
+.panel-content {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column;
+  height: 100%; overflow: hidden;
+}
+
+/* Panel header */
+.panel-header {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid rgba(44,36,22,0.1);
+  flex-shrink: 0;
+}
+.panel-header-row {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px; font-weight: 400;
+  color: var(--ink); letter-spacing: 0.01em;
+}
+.panel-close {
+  width: 32px; height: 32px; border-radius: 6px;
+  background: rgba(44,36,22,0.06); border: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--ink3); font-size: 16px;
+  transition: all 0.2s;
+}
+.panel-close:hover { background: rgba(44,36,22,0.12); color: var(--ink); }
+.panel-subtitle {
+  font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--ink3); margin-top: 6px;
+}
+
+/* Add world button */
+.add-world-btn {
+  margin: 16px 24px 0;
+  padding: 10px 16px;
+  background: var(--ink);
+  border: none; border-radius: 8px;
+  font-family: 'DM Mono', monospace; font-size: 11px;
+  color: var(--parchment); cursor: pointer; letter-spacing: 0.08em;
+  transition: all 0.2s; text-align: center; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.add-world-btn:hover { background: var(--ink2); }
+
+/* World list */
+.world-list {
+  flex: 1; overflow-y: auto;
+  padding: 16px 16px 24px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.world-list::-webkit-scrollbar { width: 4px; }
+.world-list::-webkit-scrollbar-track { background: transparent; }
+.world-list::-webkit-scrollbar-thumb { background: rgba(44,36,22,0.15); border-radius: 2px; }
+
+/* World card */
+.world-card {
+  background: rgba(255,255,255,0.5);
+  border: 1px solid rgba(44,36,22,0.1);
+  border-radius: 12px; overflow: hidden;
+  cursor: pointer; transition: all 0.25s;
+  position: relative;
+}
+.world-card:hover { border-color: rgba(44,36,22,0.25); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(44,36,22,0.1); }
+.world-card.active { border-color: var(--amber); background: rgba(200,144,42,0.06); }
+.world-card.active::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--amber);
+}
+
+.wc-thumb {
+  width: 100%; height: 120px; object-fit: cover;
+  background: linear-gradient(135deg, #2C2416 0%, #4A3C28 100%);
+  display: block; position: relative;
+}
+.wc-thumb-placeholder {
+  width: 100%; height: 120px;
+  background: linear-gradient(135deg, #2C2416 0%, #4A3C28 50%, #2C2416 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; opacity: 0.4;
+}
+
+.wc-body { padding: 14px 16px; }
+.wc-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px; font-weight: 400;
+  color: var(--ink); margin-bottom: 4px;
+}
+.wc-tags {
+  display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.wc-tag {
+  font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 99px;
+  background: rgba(44,36,22,0.07); color: var(--ink3);
+}
+.wc-desc {
+  font-size: 11px; color: var(--ink2); line-height: 1.65;
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.4s var(--ease), opacity 0.3s ease;
+  opacity: 0;
+}
+.world-card.active .wc-desc,
+.world-card.expanded .wc-desc { max-height: 200px; opacity: 1; }
+
+.wc-desc-generating {
+  font-size: 10px; color: var(--ink3); font-style: italic;
+  display: flex; align-items: center; gap: 6px;
+}
+.wc-desc-generating::before {
+  content: '';
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--amber);
+  animation: blink 1s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.wc-footer {
+  padding: 10px 16px;
+  border-top: 1px solid rgba(44,36,22,0.07);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.wc-load-btn {
+  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--moss); background: none; border: none; cursor: pointer;
+  padding: 4px 0; transition: color 0.2s; font-family: 'DM Mono', monospace;
+}
+.wc-load-btn:hover { color: var(--ink); }
+.world-card.active .wc-load-btn { color: var(--amber); }
+
+.wc-music-badge {
+  font-size: 9px; color: var(--ink3); display: flex; align-items: center; gap: 4px;
+}
+
+/* File input zone (hidden card) */
+.add-card {
+  border: 1px dashed rgba(44,36,22,0.2);
+  border-radius: 12px; padding: 24px 16px;
+  text-align: center; cursor: pointer; transition: all 0.2s;
+  display: none;
+}
+.add-card.visible { display: block; }
+.add-card:hover { border-color: rgba(44,36,22,0.4); background: rgba(255,255,255,0.4); }
+.add-card p { font-size: 11px; color: var(--ink3); margin-top: 6px; }
+.add-card-icon { font-size: 24px; opacity: 0.3; margin-bottom: 6px; }
+#spzInput { display: none; }
+
+/* Panel backdrop */
+#panel-backdrop {
+  position: fixed; inset: 0; z-index: 99;
+  background: rgba(0,0,0,0.3);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.4s ease;
+  backdrop-filter: blur(2px);
+}
+#panel-backdrop.active { opacity: 1; pointer-events: all; }
+
+/* API key modal */
+#apiModal {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+#apiModal.active { opacity: 1; pointer-events: all; }
+.modal-box {
+  background: linear-gradient(180deg, #F0E8D2 0%, #EAE0C8 100%);
+  border-radius: 16px; padding: 32px; width: 400px; max-width: 90vw;
+}
+.modal-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px; font-weight: 400; color: var(--ink);
+  margin-bottom: 6px;
+}
+.modal-sub { font-size: 11px; color: var(--ink3); margin-bottom: 24px; line-height: 1.6; }
+.modal-input {
+  width: 100%; padding: 11px 14px;
+  background: rgba(255,255,255,0.7);
+  border: 1px solid rgba(44,36,22,0.2); border-radius: 8px;
+  font-family: 'DM Mono', monospace; font-size: 12px; color: var(--ink);
+  outline: none; margin-bottom: 16px; transition: border-color 0.2s;
+}
+.modal-input:focus { border-color: rgba(44,36,22,0.5); }
+.modal-btn {
+  width: 100%; padding: 12px;
+  background: var(--ink); border: none; border-radius: 8px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px; font-style: italic; color: var(--parchment);
+  cursor: pointer; transition: background 0.2s;
+}
+.modal-btn:hover { background: var(--ink2); }
+.modal-skip {
+  display: block; text-align: center; margin-top: 12px;
+  font-size: 10px; color: var(--ink3); cursor: pointer;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  background: none; border: none; width: 100%; transition: color 0.2s;
+}
+.modal-skip:hover { color: var(--ink); }
+
+/* ── Meditation Panel ── */
+#meditation-panel {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+  opacity: 0; transition: opacity 1s ease;
+}
+#meditation-panel.visible { opacity: 1; pointer-events: all; }
+
+.med-backdrop {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(0,0,0,0.55) 0%, transparent 100%);
+}
+
+.med-box {
+  position: relative; z-index: 1;
+  width: min(580px, 90vw);
+  background: rgba(10, 8, 4, 0.88);
+  border: 1px solid rgba(242,235,217,0.1);
+  border-radius: 20px;
+  padding: 48px 44px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  max-height: 85vh; overflow-y: auto;
+}
+.med-box::-webkit-scrollbar { width: 3px; }
+.med-box::-webkit-scrollbar-thumb { background: rgba(242,235,217,0.1); border-radius: 2px; }
+
+.med-eyebrow {
+  font-size: 9px; letter-spacing: 0.3em; text-transform: uppercase;
+  color: var(--amber); margin-bottom: 16px;
+}
+.med-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(28px, 5vw, 44px); font-weight: 300; font-style: italic;
+  color: var(--parchment); line-height: 1.1; margin-bottom: 6px;
+}
+.med-sanskrit {
+  font-size: 11px; color: rgba(242,235,217,0.25);
+  letter-spacing: 0.12em; margin-bottom: 28px; font-style: italic;
+}
+
+.med-divider {
+  width: 40px; height: 1px; background: rgba(200,144,42,0.3);
+  margin: 0 0 28px;
+}
+
+.med-section { margin-bottom: 28px; }
+.med-section-title {
+  font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--amber); margin-bottom: 10px;
+}
+.med-body {
+  font-size: 13px; color: rgba(242,235,217,0.6); line-height: 1.8;
+}
+
+/* Breath guide */
+.breath-guide {
+  display: flex; align-items: center; gap: 16px;
+  margin: 20px 0;
+  padding: 20px; background: rgba(242,235,217,0.03);
+  border: 1px solid rgba(242,235,217,0.07); border-radius: 12px;
+}
+.breath-circle {
+  width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid rgba(200,144,42,0.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--amber);
+  animation: breathe 8s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,100% { transform: scale(1);   opacity: 0.5; }
+  40%      { transform: scale(1.3); opacity: 1;   }
+  60%      { transform: scale(1.3); opacity: 1;   }
+}
+.breath-text { font-size: 11px; color: rgba(242,235,217,0.45); line-height: 1.7; }
+.breath-text strong { color: rgba(242,235,217,0.75); font-weight: 400; display: block; margin-bottom: 3px; }
+
+/* Steps */
+.med-steps { display: flex; flex-direction: column; gap: 14px; }
+.med-step {
+  display: flex; gap: 14px; align-items: flex-start;
+}
+.med-step-num {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  border: 1px solid rgba(200,144,42,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: var(--amber); margin-top: 1px;
+}
+.med-step-text {
+  font-size: 12px; color: rgba(242,235,217,0.55); line-height: 1.7;
+}
+.med-step-text strong { color: rgba(242,235,217,0.8); font-weight: 400; }
+
+/* Close btn */
+.med-close {
+  position: absolute; top: 20px; right: 20px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(242,235,217,0.06); border: 1px solid rgba(242,235,217,0.1);
+  color: rgba(242,235,217,0.4); cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.med-close:hover { background: rgba(242,235,217,0.12); color: var(--parchment); }
+.med-minimize {
+  position: absolute; top: 20px; right: 60px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(242,235,217,0.06); border: 1px solid rgba(242,235,217,0.1);
+  color: rgba(242,235,217,0.4); cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.med-minimize:hover { background: rgba(242,235,217,0.12); color: var(--parchment); }
+
+/* Minimized pill — bottom center */
+#med-pill {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  z-index: 80; display: none;
+  background: rgba(14,11,6,0.85);
+  border: 1px solid rgba(200,144,42,0.3);
+  border-radius: 99px; padding: 10px 20px;
+  cursor: pointer; backdrop-filter: blur(10px);
+  transition: all 0.2s; white-space: nowrap;
+}
+#med-pill:hover { background: rgba(14,11,6,0.95); border-color: rgba(200,144,42,0.6); }
+#med-pill.visible { display: flex; align-items: center; gap: 10px; animation: riseIn 0.4s ease; }
+.pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: blink 2s ease infinite; }
+.pill-text { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(242,235,217,0.6); }
+
+/* Zone card minimize button */
+#zone-card-minimize {
+  position: absolute; top: 10px; right: 10px;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(242,235,217,0.06); border: 1px solid rgba(242,235,217,0.08);
+  color: rgba(242,235,217,0.3); cursor: pointer; font-size: 10px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+#zone-card-minimize:hover { background: rgba(242,235,217,0.12); color: var(--parchment); }
+
+/* Zone pill — bottom left when minimized */
+#zone-pill {
+  position: fixed; bottom: 28px; left: 28px;
+  z-index: 80; display: none;
+  background: rgba(14,11,6,0.82);
+  border: 1px solid rgba(242,235,217,0.1);
+  border-radius: 99px; padding: 8px 16px;
+  cursor: pointer; backdrop-filter: blur(10px);
+  transition: all 0.2s;
+}
+#zone-pill:hover { border-color: rgba(242,235,217,0.25); }
+#zone-pill.visible { display: flex; align-items: center; gap: 8px; animation: riseIn 0.3s ease; }
+.zone-pill-name { font-size: 11px; color: rgba(242,235,217,0.5); letter-spacing: 0.08em; font-style: italic; font-family: 'Cormorant Garamond', serif; }
+
+/* Begin btn */
+.med-begin-btn {
+  width: 100%; margin-top: 28px; padding: 14px;
+  background: transparent;
+  border: 1px solid rgba(200,144,42,0.3); border-radius: 8px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px; font-style: italic; color: rgba(200,144,42,0.8);
+  cursor: pointer; letter-spacing: 0.04em; transition: all 0.3s;
+}
+.med-begin-btn:hover { background: rgba(200,144,42,0.08); border-color: rgba(200,144,42,0.6); color: var(--amber); }
+
+</style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash" onclick="dismissSplash()">
+  <h1 class="splash-title">Blank</h1>
+  <p class="splash-sub">Your Meditation World Hub · For Your Peace of Mind</p>
+  <p class="splash-hint">Click anywhere to begin</p>
+</div>
+
+<!-- World loader overlay -->
+<div id="world-loader">
+  <p class="wl-title" id="wlTitle">Loading world…</p>
+  <p class="wl-sub" id="wlSub">Preparing your scene</p>
+  <div class="wl-spinner"></div>
+</div>
+
+<!-- 3D viewer -->
+<div id="viewer-container"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <button class="hud-panel-btn" onclick="togglePanel()" id="panelBtn">
+    <span></span><span></span><span></span>
+  </button>
+  <p class="hud-world-name" id="hudWorldName"></p>
+
+  <div class="hud-audio">
+    <button class="audio-btn" id="btnAmbient" onclick="toggleAmbient()">
+      ♩<span class="tooltip">Ambient</span>
+    </button>
+    <button class="audio-btn" id="btnSfx" onclick="toggleSfx()">
+      ♫<span class="tooltip">Nature sounds</span>
+    </button>
+  </div>
+  <p class="hud-hint">drag · scroll · right-drag to pan</p>
+
+  <button class="hud-explore-btn" id="exploreBtn" onclick="toggleExplorer()">⊕ Explorer</button>
+
+  <div id="coords">
+    <p class="coords-title">Camera Position</p>
+    <div class="coords-row"><span>X</span> <span id="cx">0.000</span></div>
+    <div class="coords-row"><span>Y</span> <span id="cy">0.000</span></div>
+    <div class="coords-row"><span>Z</span> <span id="cz">0.000</span></div>
+    <button class="coords-copy" onclick="copyCoords()">⎘ Copy coordinates</button>
+  </div>
+
+  <div id="zone-notify">
+    <p class="zone-name" id="zoneNameText"></p>
+    <p class="zone-sub" id="zoneSubText"></p>
+  </div>
+
+  <div id="zone-card" style="position:relative">
+    <button id="zone-card-minimize" onclick="minimizeZoneCard()" title="Minimize">−</button>
+    <p class="zc-zone-label">You are in</p>
+    <p class="zc-name" id="zcName"></p>
+    <p class="zc-text" id="zcText"></p>
+  </div>
+
+  <!-- Minimized pills -->
+  <div id="med-pill" onclick="restoreMeditationPanel()">
+    <div class="pill-dot"></div>
+    <span class="pill-text">Meditation Guide</span>
+  </div>
+  <div id="zone-pill" onclick="restoreZoneCard()">
+    <span class="zone-pill-name" id="zonePillName"></span>
+  </div>
+</div>
+
+<!-- Panel backdrop -->
+<div id="panel-backdrop" onclick="closePanel()"></div>
+
+<!-- Side panel -->
+<div id="panel">
+  <div class="panel-bg"></div>
+  <div class="panel-content">
+    <div class="panel-header">
+      <div class="panel-header-row">
+        <h2 class="panel-title">Your Worlds</h2>
+        <button class="panel-close" onclick="closePanel()">✕</button>
+      </div>
+      <p class="panel-subtitle">Select a world to explore</p>
+    </div>
+
+    <button class="add-world-btn" onclick="showAddCard()">
+      + Add World
+    </button>
+
+    <div class="world-list" id="worldList">
+      <!-- World cards injected here -->
+      <div class="add-card" id="addCard">
+        <div class="add-card-icon">🌍</div>
+        <strong style="font-size:13px;color:var(--ink);font-family:'Cormorant Garamond',serif;font-style:italic;">Drop an .spz file</strong>
+        <p>or click to browse</p>
+        <input type="file" id="spzInput" accept=".spz,.ply,.splat,.ksplat" onchange="addWorldFromFile(this)"/>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API key modal -->
+<div id="apiModal">
+  <div class="modal-box">
+    <h2 class="modal-title">Anthropic API Key</h2>
+    <p class="modal-sub">Enter your Anthropic API key to enable AI-generated world descriptions. Your key is stored only in this browser session.</p>
+    <input class="modal-input" type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off"/>
+    <button class="modal-btn" onclick="saveApiKey()">Save Key</button>
+    <button class="modal-skip" onclick="skipApiKey()">Skip — I'll add descriptions manually</button>
+  </div>
+</div>
+
+<audio id="audioAmbient" loop>
+  <source src="ambient.mp3" type="audio/mpeg">
+</audio>
+<audio id="audioSfx" loop>
+  <source src="sfx.mp3" type="audio/mpeg">
+</audio>
+<script type="module">
+import * as GaussianSplats3D from 'https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js';
+
+// ─────────────────────────────────────────────
+// WORLD CONFIG — edit this to add your worlds
+// ─────────────────────────────────────────────
+window.WORLDS = [
+  {
+    id: 'zen-garden',
+    name: 'The Zen Garden',
+    file: 'zen-garden.spz',   // path relative to index.html
+    tags: ['zen', 'meditation', 'peace', 'nature'],
+    emoji: '☮️',
+    thumbnail: '',                   // optional: path to a jpg/png preview
+    description: ''                  // leave blank — AI will fill this in
+  },
+  // Add more worlds below:
+  // {
+  //   id: 'my-world-2',
+  //   name: 'Desert Ruins',
+  //   file: 'desert-ruins.spz',
+  //   tags: ['desert', 'ruins'],
+  //   emoji: '🏜️',
+  //   thumbnail: '',
+  //   music: '',
+  //   description: ''
+  // },
+];
+
+// ─────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────
+let viewer        = null;
+let currentWorld  = null;
+let panelOpen     = false;
+let apiKey        = sessionStorage.getItem('anthropicKey') || '';
+let ambientOn     = false;
+let sfxOn         = false;
+
+const audioAmbient = document.getElementById('audioAmbient');
+const audioSfx     = document.getElementById('audioSfx');
+
+// ─────────────────────────────────────────────
+// Init
+// ─────────────────────────────────────────────
+function init() {
+  renderWorldList();
+}
+
+// ─────────────────────────────────────────────
+// Splash
+// ─────────────────────────────────────────────
+window.dismissSplash = function() {
+  document.getElementById('splash').classList.add('gone');
+  setTimeout(() => {
+    document.getElementById('splash').style.display = 'none';
+    // Ask for API key if not set
+    if (!apiKey) showApiModal();
+  }, 1200);
+};
+
+// ─────────────────────────────────────────────
+// API Key modal
+// ─────────────────────────────────────────────
+function showApiModal() {
+  document.getElementById('apiModal').classList.add('active');
+}
+window.saveApiKey = function() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val) return;
+  apiKey = val;
+  sessionStorage.setItem('anthropicKey', val);
+  document.getElementById('apiModal').classList.remove('active');
+  // Generate descriptions for any world that doesn't have one
+  window.WORLDS.forEach(w => { if (!w.description) generateDescription(w); });
+};
+window.skipApiKey = function() {
+  document.getElementById('apiModal').classList.remove('active');
+};
+
+// ─────────────────────────────────────────────
+// Render world list
+// ─────────────────────────────────────────────
+function renderWorldList() {
+  const list = document.getElementById('worldList');
+  const addCard = document.getElementById('addCard');
+  // Clear existing cards (keep addCard)
+  Array.from(list.querySelectorAll('.world-card')).forEach(c => c.remove());
+
+  window.WORLDS.forEach(world => {
+    const card = buildCard(world);
+    list.insertBefore(card, addCard);
+  });
+}
+
+function buildCard(world) {
+  const card = document.createElement('div');
+  card.className = 'world-card';
+  card.id = 'card-' + world.id;
+  if (currentWorld?.id === world.id) card.classList.add('active', 'expanded');
+
+  const thumbHtml = world.thumbnail
+    ? `<img class="wc-thumb" src="${world.thumbnail}" alt="${world.name}" loading="lazy">`
+    : `<div class="wc-thumb-placeholder">${world.emoji || '🌍'}</div>`;
+
+  const descContent = world.description
+    ? world.description
+    : (apiKey ? `<span class="wc-desc-generating">Generating description…</span>` : '<em style="color:var(--ink3)">Add an API key to generate descriptions</em>');
+
+  const musicBadge = world.music
+    ? `<span class="wc-music-badge">♪ Custom track</span>`
+    : `<span class="wc-music-badge" style="opacity:0.4">♪ Ambient</span>`;
+
+  card.innerHTML = `
+    ${thumbHtml}
+    <div class="wc-body">
+      <p class="wc-name">${world.name}</p>
+      <div class="wc-tags">${world.tags.map(t => `<span class="wc-tag">${t}</span>`).join('')}</div>
+      <div class="wc-desc" id="desc-${world.id}">${descContent}</div>
+    </div>
+    <div class="wc-footer">
+      <button class="wc-load-btn" onclick="loadWorld('${world.id}')">
+        ${currentWorld?.id === world.id ? '● Currently exploring' : 'Explore →'}
+      </button>
+    </div>
+  `;
+
+  card.addEventListener('click', (e) => {
+    if (e.target.closest('.wc-load-btn')) return;
+    card.classList.toggle('expanded');
+  });
+
+  // Generate description if needed
+  if (!world.description && apiKey) {
+    generateDescription(world);
+  }
+
+  return card;
+}
+
+// ─────────────────────────────────────────────
+// AI description generation
+// ─────────────────────────────────────────────
+async function generateDescription(world) {
+  if (!apiKey) return;
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 120,
+        system: 'You write evocative, atmospheric descriptions of 3D worlds in 2-3 sentences. Write in second person (you). Be poetic but concise. Focus on what someone would feel and see standing in this world.',
+        messages: [{
+          role: 'user',
+          content: `Write a description for a 3D world called "${world.name}" with tags: ${world.tags.join(', ')}.`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || '';
+    if (text) {
+      world.description = text;
+      const descEl = document.getElementById('desc-' + world.id);
+      if (descEl) descEl.innerHTML = text;
+    }
+  } catch (err) {
+    console.warn('Description generation failed:', err);
+  }
+}
+
+// ─────────────────────────────────────────────
+// Load world into viewer
+// ─────────────────────────────────────────────
+window.loadWorld = async function(worldId) {
+  const world = window.WORLDS.find(w => w.id === worldId);
+  if (!world) return;
+  if (currentWorld?.id === worldId) { closePanel(); return; }
+
+  showLoader(world.name);
+  closePanel();
+
+  try {
+    // Dispose old viewer
+    if (viewer) {
+      viewer.stop();
+      viewer.dispose?.();
+      viewer = null;
+      document.getElementById('viewer-container').innerHTML = '';
+    }
+
+    // Create new viewer
+    viewer = new GaussianSplats3D.Viewer({
+      rootElement: document.getElementById('viewer-container'),
+      initialCameraPosition: [0, 0.5, 3],
+      initialCameraLookAt: [0, 0, 0],
+      sharedMemoryForWorkers: false,
+      selfDrivenMode: true,
+    });
+
+
+    await viewer.addSplatScene(world.file);
+    currentWorld = world;
+
+    // Update HUD
+    document.getElementById('hudWorldName').textContent = world.name;
+
+    // Update cards
+    document.querySelectorAll('.world-card').forEach(c => {
+      c.classList.remove('active');
+      c.querySelector('.wc-load-btn').textContent = 'Explore →';
+    });
+    const activeCard = document.getElementById('card-' + worldId);
+    if (activeCard) {
+      activeCard.classList.add('active', 'expanded');
+      activeCard.querySelector('.wc-load-btn').textContent = '● Currently exploring';
+    }
+
+
+    hideLoader();
+    viewer.start();
+    startZoneTracking(worldId);
+    if (explorerOn) startCoordLoop();
+
+  } catch (err) {
+    console.error('Failed to load world:', err);
+    hideLoader();
+    alert('Failed to load world. Make sure the .spz file is in the same folder as index.html and the filename matches.');
+  }
+};
+
+function showLoader(name) {
+  document.getElementById('wlTitle').textContent = name || 'Loading world…';
+  document.getElementById('world-loader').classList.add('active');
+}
+function hideLoader() {
+  setTimeout(() => document.getElementById('world-loader').classList.remove('active'), 500);
+}
+
+// ─────────────────────────────────────────────
+// Add world from file drop
+// ─────────────────────────────────────────────
+window.addWorldFromFile = function(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const name = file.name.replace(/\.(spz|ply|splat|ksplat)$/i, '').replace(/[-_]/g, ' ');
+  const id = 'world-' + Date.now();
+  const world = {
+    id, name, file: url,
+    tags: ['custom'], emoji: '🌍',
+    thumbnail: '', music: '', description: ''
+  };
+  window.WORLDS.push(world);
+  renderWorldList();
+  loadWorld(id);
+  document.getElementById('addCard').classList.remove('visible');
+};
+
+window.showAddCard = function() {
+  const card = document.getElementById('addCard');
+  if (card.classList.contains('visible')) {
+    document.getElementById('spzInput').click();
+  } else {
+    card.classList.add('visible');
+    card.addEventListener('click', () => document.getElementById('spzInput').click(), { once: true });
+  }
+};
+
+// ─────────────────────────────────────────────
+// Panel
+// ─────────────────────────────────────────────
+window.togglePanel = function() { panelOpen ? closePanel() : openPanel(); };
+window.closePanel  = function() {
+  panelOpen = false;
+  document.getElementById('panel').classList.remove('open');
+  document.getElementById('panel-backdrop').classList.remove('active');
+};
+function openPanel() {
+  panelOpen = true;
+  document.getElementById('panel').classList.add('open');
+  document.getElementById('panel-backdrop').classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// Audio
+// ─────────────────────────────────────────────
+function fadeAudio(audio, from, to, ms) {
+  audio.volume = from;
+  const steps = 30, step = (to - from) / steps, iv = ms / steps;
+  let cur = from;
+  const t = setInterval(() => {
+    cur += step; audio.volume = Math.max(0, Math.min(1, cur));
+    if ((step > 0 && cur >= to) || (step < 0 && cur <= to)) clearInterval(t);
+  }, iv);
+}
+
+window.toggleAmbient = function() {
+  const btn = document.getElementById('btnAmbient');
+  if (!ambientOn) {
+    audioAmbient.play().then(() => { fadeAudio(audioAmbient, 0, 0.25, 1500); }).catch(()=>{});
+    btn.classList.add('active'); ambientOn = true;
+  } else {
+    fadeAudio(audioAmbient, audioAmbient.volume, 0, 800);
+    setTimeout(() => audioAmbient.pause(), 800);
+    btn.classList.remove('active'); ambientOn = false;
+  }
+};
+
+window.toggleSfx = function() {
+  const btn = document.getElementById('btnSfx');
+  if (!sfxOn) {
+    audioSfx.play().then(() => { fadeAudio(audioSfx, 0, 0.3, 1500); }).catch(()=>{});
+    btn.classList.add('active'); sfxOn = true;
+  } else {
+    fadeAudio(audioSfx, audioSfx.volume, 0, 800);
+    setTimeout(() => audioSfx.pause(), 800);
+    btn.classList.remove('active'); sfxOn = false;
+  }
+};
+
+
+// ─────────────────────────────────────────────
+// ZONE CONFIG — edit after exploring with the coordinate explorer
+// ─────────────────────────────────────────────
+// Each world can define zones. A zone triggers when camera enters its radius.
+// Use Explorer Mode to find your coordinates, then add zones here.
+window.ZONES = {
+  'zen-garden': [
+    {
+      id: 'spawn',
+      name: 'The Garden Center',
+      sub: 'Where all journeys begin',
+      lore: 'You stand at the center of the Zen Garden. Raked gravel patterns radiate outward from where you stand. The silence here is intentional.',
+      center: [0, 0, 0],
+      radius: 3,
+      sfxVolume: 0.2,
+    },
+    {
+      id: 'buddha',
+      name: 'The Buddha Shrine',
+      sub: 'A place of stillness and reflection',
+      lore: 'The stone figure sits in perfect stillness. Moss has crept across its base over many seasons. The air here feels different — heavier, quieter.',
+      center: [0.086, 0.219, -2.023],
+      radius: 0.82,
+      radiusY: 2.0,        // extended Y radius
+      sfxVolume: 0.05,
+      onEnter: 'meditation', // triggers the meditation panel
+    },
+    // Add more zones after exploring:
+    // {
+    //   id: 'temple',
+    //   name: 'The Temple',
+    //   sub: 'An ancient place of rest',
+    //   lore: 'Carved stone pillars rise around you. Vines reclaim the walls. Whatever was worshipped here has long since faded.',
+    //   center: [X, Y, Z],  // paste coords from explorer
+    //   radius: 4,
+    //   sfxVolume: 0.05,
+    // },
+    // {
+    //   id: 'pond',
+    //   name: 'The Lotus Pond',
+    //   sub: 'Still waters, deep roots',
+    //   lore: 'Pink lotus blooms drift on the surface. The water reflects the canopy above — a mirror of another world.',
+    //   center: [X, Y, Z],
+    //   radius: 3,
+    //   sfxVolume: 0.6,
+    // },
+  ]
+};
+
+// ─────────────────────────────────────────────
+// Coordinate Explorer
+// ─────────────────────────────────────────────
+let explorerOn = false;
+let frameLoop  = null;
+
+window.toggleExplorer = function() {
+  explorerOn = !explorerOn;
+  const btn    = document.getElementById('exploreBtn');
+  const coords = document.getElementById('coords');
+  if (explorerOn) {
+    btn.classList.add('active');
+    coords.classList.add('visible');
+    // Hide zone card while exploring
+    document.getElementById('zone-card').classList.remove('visible');
+    startCoordLoop();
+  } else {
+    btn.classList.remove('active');
+    coords.classList.remove('visible');
+    stopCoordLoop();
+  }
+};
+
+function startCoordLoop() {
+  if (frameLoop) return;
+  frameLoop = setInterval(() => {
+    if (!viewer) return;
+    const cam = viewer.camera;
+    if (!cam) return;
+    const p = cam.position;
+    document.getElementById('cx').textContent = p.x.toFixed(3);
+    document.getElementById('cy').textContent = p.y.toFixed(3);
+    document.getElementById('cz').textContent = p.z.toFixed(3);
+  }, 100);
+}
+
+function stopCoordLoop() {
+  clearInterval(frameLoop);
+  frameLoop = null;
+}
+
+window.copyCoords = function() {
+  if (!viewer?.camera) return;
+  const p = viewer.camera.position;
+  const text = `[${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)}]`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.coords-copy');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.textContent = '⎘ Copy coordinates'; }, 1800);
+  });
+};
+
+// ─────────────────────────────────────────────
+// Zone System
+// ─────────────────────────────────────────────
+let currentZone    = null;
+let zoneLoop       = null;
+let zoneNotifyTimer = null;
+
+function startZoneTracking(worldId) {
+  stopZoneTracking();
+  const zones = window.ZONES[worldId];
+  if (!zones || zones.length === 0) return;
+
+  zoneLoop = setInterval(() => {
+    if (!viewer?.camera) return;
+    const pos = viewer.camera.position;
+
+    let nearest = null;
+    let nearestDist = Infinity;
+
+    zones.forEach(zone => {
+      const dx = pos.x - zone.center[0];
+      const dy = pos.y - zone.center[1];
+      const dz = pos.z - zone.center[2];
+      const ry = zone.radiusY || zone.radius;
+      // Ellipsoid check: separate Y radius from XZ radius
+      const xzDist = Math.sqrt(dx*dx + dz*dz);
+      const inXZ = xzDist < zone.radius;
+      const inY  = Math.abs(dy) < ry;
+      const dist = Math.sqrt(dx*dx + (dy/ry*zone.radius)*(dy/ry*zone.radius) + dz*dz);
+      if (inXZ && inY && dist < nearestDist) {
+        nearest = zone;
+        nearestDist = dist;
+      }
+    });
+
+    if (nearest?.id !== currentZone?.id) {
+      currentZone = nearest;
+      onZoneChange(nearest);
+    }
+  }, 300);
+}
+
+function stopZoneTracking() {
+  clearInterval(zoneLoop);
+  zoneLoop = null;
+  currentZone = null;
+}
+
+function onZoneChange(zone) {
+  if (explorerOn) return;
+
+  // Zone name notification (center screen, fades)
+  const notify = document.getElementById('zone-notify');
+  const nameEl = document.getElementById('zoneNameText');
+  const subEl  = document.getElementById('zoneSubText');
+  const card   = document.getElementById('zone-card');
+  const zcName = document.getElementById('zcName');
+  const zcText = document.getElementById('zcText');
+
+  clearTimeout(zoneNotifyTimer);
+
+  if (zone) {
+    nameEl.textContent = zone.name;
+    subEl.textContent  = zone.sub || '';
+    notify.classList.add('show');
+    zoneNotifyTimer = setTimeout(() => notify.classList.remove('show'), 3000);
+
+    zcName.textContent = zone.name;
+    zcText.textContent = zone.lore || '';
+    card.classList.add('visible');
+
+    // Special zone actions
+    if (zone.onEnter === 'meditation') {
+      setTimeout(() => openMeditationPanel(), 1800);
+    }
+
+    // Adjust sfx volume for this zone
+    if (sfxOn && zone.sfxVolume !== undefined) {
+      fadeAudio(audioSfx, audioSfx.volume, zone.sfxVolume, 1500);
+    }
+  } else {
+    notify.classList.remove('show');
+    card.classList.remove('visible');
+    document.getElementById('zone-pill').classList.remove('visible');
+    document.getElementById('med-pill').classList.remove('visible');
+    meditationOpen = false;
+
+    // Restore default sfx volume
+    if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.3, 1500);
+  }
+}
+
+// ─────────────────────────────────────────────
+// Minimize / Restore helpers
+// ─────────────────────────────────────────────
+window.minimizeMeditationPanel = function() {
+  document.getElementById('meditation-panel').classList.remove('visible');
+  document.getElementById('med-pill').classList.add('visible');
+};
+window.restoreMeditationPanel = function() {
+  document.getElementById('med-pill').classList.remove('visible');
+  document.getElementById('meditation-panel').classList.add('visible');
+};
+window.minimizeZoneCard = function() {
+  const card = document.getElementById('zone-card');
+  const pill = document.getElementById('zone-pill');
+  const name = document.getElementById('zcName').textContent;
+  card.classList.remove('visible');
+  document.getElementById('zonePillName').textContent = name;
+  pill.classList.add('visible');
+};
+window.restoreZoneCard = function() {
+  document.getElementById('zone-pill').classList.remove('visible');
+  document.getElementById('zone-card').classList.add('visible');
+};
+
+// ─────────────────────────────────────────────
+// Meditation Panel
+// ─────────────────────────────────────────────
+let meditationOpen = false;
+
+function openMeditationPanel() {
+  if (meditationOpen) return;
+  meditationOpen = true;
+  document.getElementById('meditation-panel').classList.add('visible');
+  // Quiet the sfx while panel is open
+  if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.04, 1000);
+}
+
+window.closeMeditationPanel = function() {
+  meditationOpen = false;
+  document.getElementById('meditation-panel').classList.remove('visible');
+  if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.05, 1000);
+};
+
+// ─────────────────────────────────────────────
+// Start
+// ─────────────────────────────────────────────
+init();
+</script>
+
+<!-- Meditation Panel -->
+<div id="meditation-panel">
+  <div class="med-backdrop" onclick="closeMeditationPanel()"></div>
+  <div class="med-box">
+    <button class="med-close" onclick="closeMeditationPanel()" title="Close">✕</button>
+    <button class="med-minimize" onclick="minimizeMeditationPanel()" title="Minimize">⌃</button>
+
+    <p class="med-eyebrow">Sacred Space · Buddha Shrine</p>
+    <h2 class="med-title">The Art of<br>Meditation</h2>
+    <p class="med-sanskrit">dhyāna — the practice of focused awareness</p>
+    <div class="med-divider"></div>
+
+    <div class="med-section">
+      <p class="med-section-title">The Buddha & Mindfulness</p>
+      <p class="med-body">
+        The Buddha, Siddhartha Gautama, attained enlightenment through deep meditation beneath the Bodhi tree. His teachings hold that the mind, when trained through stillness and breath, can observe its own nature — releasing suffering, desire, and the illusion of a permanent self.
+        <br><br>
+        This statue is not a deity to be worshipped, but a symbol of the awakened mind that exists within all of us. Sitting with it is an invitation to look inward.
+      </p>
+    </div>
+
+    <div class="med-section">
+      <p class="med-section-title">Breath — Your Anchor</p>
+      <div class="breath-guide">
+        <div class="breath-circle">breathe</div>
+        <div class="breath-text">
+          <strong>Follow the circle as it expands and contracts</strong>
+          Inhale for 4 counts as it grows. Hold for 4. Exhale for 4 as it shrinks. This is box breathing — the foundation of every sitting practice.
+        </div>
+      </div>
+    </div>
+
+    <div class="med-section">
+      <p class="med-section-title">How to Begin</p>
+      <div class="med-steps">
+        <div class="med-step">
+          <div class="med-step-num">1</div>
+          <p class="med-step-text"><strong>Settle your body.</strong> Sit comfortably — cross-legged, on a chair, or however feels stable. Let your hands rest in your lap, palms up or down.</p>
+        </div>
+        <div class="med-step">
+          <div class="med-step-num">2</div>
+          <p class="med-step-text"><strong>Close your eyes or soften your gaze.</strong> You don't need to block out the world — just let it become background.</p>
+        </div>
+        <div class="med-step">
+          <div class="med-step-num">3</div>
+          <p class="med-step-text"><strong>Follow your breath.</strong> Notice the sensation of air entering your nose, filling your chest, and leaving. Don't control it — just observe it.</p>
+        </div>
+        <div class="med-step">
+          <div class="med-step-num">4</div>
+          <p class="med-step-text"><strong>When your mind wanders — and it will — gently return.</strong> No frustration. The returning is the practice. Every moment of noticing is a moment of awareness.</p>
+        </div>
+        <div class="med-step">
+          <div class="med-step-num">5</div>
+          <p class="med-step-text"><strong>Begin with 5 minutes.</strong> The Buddha himself said to start where you are. Stillness is built slowly, like water wearing stone.</p>
+        </div>
+      </div>
+    </div>
+
+    <button class="med-begin-btn" onclick="closeMeditationPanel()">
+      Return to the sanctuary
+    </button>
+  </div>
+</div>
+
+</body>
+</html>
