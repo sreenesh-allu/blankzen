@@ -112,137 +112,224 @@ html, body {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── HUD ── */
+/* ═══════════════════════════════════════════
+   HUD — top bar
+═══════════════════════════════════════════ */
 #hud {
   position: fixed; inset: 0; z-index: 10;
   pointer-events: none;
 }
 
-/* Panel toggle button */
-.hud-panel-btn {
-  position: absolute; top: 28px; left: 28px;
+/* Top-left cluster: panel btn + world name */
+.hud-topleft {
+  position: absolute; top: 20px; left: 20px;
+  display: flex; align-items: center; gap: 12px;
   pointer-events: all;
-  width: 44px; height: 44px;
-  background: rgba(242,235,217,0.12);
-  border: 1px solid rgba(242,235,217,0.2);
+}
+.hud-panel-btn {
+  width: 40px; height: 40px; flex-shrink: 0;
+  background: rgba(14,11,6,0.65);
+  border: 1px solid rgba(242,235,217,0.15);
   border-radius: 8px;
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 5px;
-  cursor: pointer; backdrop-filter: blur(8px);
+  align-items: center; justify-content: center; gap: 4px;
+  cursor: pointer; backdrop-filter: blur(10px);
   transition: all 0.2s;
 }
-.hud-panel-btn:hover { background: rgba(242,235,217,0.22); }
+.hud-panel-btn:hover { background: rgba(242,235,217,0.12); border-color: rgba(242,235,217,0.3); }
 .hud-panel-btn span {
-  display: block; width: 18px; height: 1px;
-  background: var(--parchment); opacity: 0.8;
-  transition: all 0.2s;
+  display: block; width: 16px; height: 1px;
+  background: rgba(242,235,217,0.7); transition: all 0.2s;
 }
-
-/* Current world name */
 .hud-world-name {
-  position: absolute; top: 34px; left: 90px;
   font-family: 'Cormorant Garamond', serif;
-  font-size: 18px; font-style: italic; font-weight: 300;
-  color: rgba(242,235,217,0.75);
-  pointer-events: none;
-  transition: opacity 0.4s;
+  font-size: 17px; font-style: italic; font-weight: 300;
+  color: rgba(242,235,217,0.65); pointer-events: none;
+  white-space: nowrap;
 }
 
-/* Audio controls */
-.hud-audio {
-  position: absolute; bottom: 28px; right: 28px;
+/* Top-right cluster: explorer + keyboard hint */
+.hud-topright {
+  position: absolute; top: 20px; right: 20px;
+  display: flex; align-items: center; gap: 8px;
   pointer-events: all;
-  display: flex; gap: 8px; align-items: center;
+}
+.hud-icon-btn {
+  height: 40px; padding: 0 14px;
+  background: rgba(14,11,6,0.65);
+  border: 1px solid rgba(242,235,217,0.12);
+  border-radius: 8px;
+  font-family: 'DM Mono', monospace; font-size: 10px; font-weight: 300;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(242,235,217,0.4); cursor: pointer; transition: all 0.2s;
+  backdrop-filter: blur(10px); display: flex; align-items: center; gap: 6px;
+}
+.hud-icon-btn:hover { background: rgba(242,235,217,0.1); color: rgba(242,235,217,0.8); border-color: rgba(242,235,217,0.25); }
+.hud-icon-btn.active { background: rgba(200,144,42,0.15); border-color: rgba(200,144,42,0.4); color: var(--amber); }
+.hud-icon-btn .key-badge {
+  font-size: 9px; background: rgba(242,235,217,0.08); border: 1px solid rgba(242,235,217,0.12);
+  border-radius: 3px; padding: 1px 5px; color: rgba(242,235,217,0.3);
+}
+
+/* Bottom-right: audio */
+.hud-audio {
+  position: absolute; bottom: 20px; right: 20px;
+  pointer-events: all;
+  display: flex; gap: 6px; align-items: center;
+  background: rgba(14,11,6,0.65);
+  border: 1px solid rgba(242,235,217,0.12);
+  border-radius: 99px; padding: 6px 10px;
+  backdrop-filter: blur(10px);
 }
 .audio-btn {
-  width: 40px; height: 40px; border-radius: 50%;
-  background: rgba(242,235,217,0.1);
-  border: 1px solid rgba(242,235,217,0.18);
+  width: 32px; height: 32px; border-radius: 50%;
+  background: transparent; border: none;
   display: flex; align-items: center; justify-content: center;
-  cursor: pointer; color: rgba(242,235,217,0.6); font-size: 14px;
-  transition: all 0.2s; backdrop-filter: blur(8px);
-  position: relative;
+  cursor: pointer; color: rgba(242,235,217,0.45); font-size: 13px;
+  transition: all 0.2s; position: relative;
 }
-.audio-btn:hover { background: rgba(242,235,217,0.2); color: var(--parchment); }
-.audio-btn.active { background: rgba(200,144,42,0.2); border-color: rgba(200,144,42,0.4); color: var(--amber); }
+.audio-btn:hover { color: rgba(242,235,217,0.9); }
+.audio-btn.active { color: var(--amber); }
 .audio-btn .tooltip {
   position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-  background: rgba(14,11,6,0.9); color: var(--parchment3);
+  background: rgba(14,11,6,0.92); color: var(--parchment3);
   font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
   padding: 4px 8px; border-radius: 4px; white-space: nowrap;
   opacity: 0; pointer-events: none; transition: opacity 0.15s;
 }
 .audio-btn:hover .tooltip { opacity: 1; }
+.audio-divider { width: 1px; height: 16px; background: rgba(242,235,217,0.1); }
 
-/* Controls hint */
+/* Bottom-center hint */
 .hud-hint {
-  position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+  position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
   font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase;
-  color: rgba(242,235,217,0.25); white-space: nowrap; pointer-events: none;
+  color: rgba(242,235,217,0.18); white-space: nowrap; pointer-events: none;
 }
 
-/* ── Coordinate explorer ── */
+/* ═══════════════════════════════════════════
+   Coordinate explorer — floats top-right below buttons
+═══════════════════════════════════════════ */
 #coords {
-  position: absolute; bottom: 28px; left: 28px;
+  position: fixed; top: 72px; right: 20px;
   pointer-events: all;
-  background: rgba(14,11,6,0.78);
-  border: 1px solid rgba(242,235,217,0.12);
-  border-radius: 8px; padding: 12px 16px;
-  backdrop-filter: blur(8px);
-  display: none; min-width: 180px;
+  background: rgba(14,11,6,0.82);
+  border: 1px solid rgba(242,235,217,0.1);
+  border-radius: 10px; padding: 14px 16px;
+  backdrop-filter: blur(10px);
+  display: none; min-width: 170px; z-index: 15;
 }
-#coords.visible { display: block; }
-.coords-title { font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(242,235,217,0.3); margin-bottom: 8px; }
-.coords-row { font-size: 12px; color: rgba(242,235,217,0.8); line-height: 1.8; }
-.coords-row span { color: var(--amber); display: inline-block; width: 14px; }
-.coords-copy { margin-top: 10px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(242,235,217,0.3); background: none; border: none; cursor: pointer; padding: 0; transition: color 0.2s; font-family: 'DM Mono', monospace; width: 100%; text-align: left; }
+#coords.visible { display: block; animation: riseIn 0.3s ease; }
+.coords-title { font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(242,235,217,0.25); margin-bottom: 10px; }
+.coords-row { font-size: 12px; color: rgba(242,235,217,0.75); line-height: 1.9; display: flex; gap: 8px; }
+.coords-row span { color: var(--amber); width: 12px; flex-shrink: 0; }
+.coords-copy { margin-top: 12px; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(242,235,217,0.25); background: none; border: none; cursor: pointer; padding: 0; transition: color 0.2s; font-family: 'DM Mono', monospace; width: 100%; text-align: left; }
 .coords-copy:hover { color: var(--amber); }
 
-/* Explorer mode toggle */
-.hud-explore-btn {
-  position: absolute; top: 28px; right: 28px;
-  pointer-events: all;
-  padding: 8px 14px;
-  background: rgba(242,235,217,0.08);
-  border: 1px solid rgba(242,235,217,0.15);
-  border-radius: 8px; font-family: 'DM Mono', monospace;
-  font-size: 10px; font-weight: 300; letter-spacing: 0.1em; text-transform: uppercase;
-  color: rgba(242,235,217,0.45); cursor: pointer; transition: all 0.2s;
-  backdrop-filter: blur(8px);
-}
-.hud-explore-btn:hover { background: rgba(242,235,217,0.15); color: var(--parchment); }
-.hud-explore-btn.active { background: rgba(200,144,42,0.15); border-color: rgba(200,144,42,0.35); color: var(--amber); }
-
-/* ── Zone notification (center screen) ── */
+/* ═══════════════════════════════════════════
+   Zone notification — center screen fade
+═══════════════════════════════════════════ */
 #zone-notify {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
   pointer-events: none; text-align: center;
-  opacity: 0; transition: opacity 0.8s ease;
+  opacity: 0; transition: opacity 0.8s ease; z-index: 15;
 }
 #zone-notify.show { opacity: 1; }
 .zone-name {
   font-family: 'Cormorant Garamond', serif;
   font-size: clamp(28px, 5vw, 52px); font-style: italic; font-weight: 300;
-  color: rgba(242,235,217,0.9); text-shadow: 0 2px 24px rgba(0,0,0,0.9);
+  color: rgba(242,235,217,0.9); text-shadow: 0 2px 32px rgba(0,0,0,0.95);
 }
-.zone-sub { font-size: 11px; color: rgba(242,235,217,0.4); margin-top: 6px; font-style: italic; letter-spacing: 0.06em; }
+.zone-sub { font-size: 11px; color: rgba(242,235,217,0.35); margin-top: 6px; font-style: italic; letter-spacing: 0.08em; }
 
-/* ── Zone lore card (bottom left) ── */
+/* ═══════════════════════════════════════════
+   NOTIFICATION TRAY — bottom left, single home for all cards/pills
+═══════════════════════════════════════════ */
+#tray {
+  position: fixed; bottom: 20px; left: 20px;
+  z-index: 20; display: flex; flex-direction: column-reverse;
+  gap: 8px; align-items: flex-start;
+  pointer-events: none;
+}
+
+/* Zone card — lives in tray */
 #zone-card {
-  position: absolute; bottom: 28px; left: 28px;
-  width: 250px;
+  pointer-events: all;
+  width: 260px;
+  background: rgba(14,11,6,0.88);
+  border: 1px solid rgba(242,235,217,0.1);
+  border-radius: 12px; padding: 16px 18px 14px;
+  backdrop-filter: blur(12px);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  position: relative;
+}
+#zone-card.visible { opacity: 1; transform: translateY(0); }
+
+.zc-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+/* .zc-header-left {} use for future styling */
+.zc-zone-label { font-size: 8px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--amber); margin-bottom: 3px; }
+.zc-name { font-family: 'Cormorant Garamond', serif; font-size: 17px; font-style: italic; color: var(--parchment); }
+.zc-minimize {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; margin-top: 2px;
+  background: rgba(242,235,217,0.05); border: 1px solid rgba(242,235,217,0.08);
+  color: rgba(242,235,217,0.3); cursor: pointer; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+}
+.zc-minimize:hover { background: rgba(242,235,217,0.1); color: var(--parchment); }
+.zc-text { font-size: 11px; color: rgba(242,235,217,0.45); line-height: 1.7; }
+
+/* Tray pill — collapsed state for any card */
+.tray-pill {
+  pointer-events: all;
+  display: none;
+  align-items: center; gap: 8px;
+  background: rgba(14,11,6,0.85);
+  border: 1px solid rgba(242,235,217,0.1);
+  border-radius: 99px; padding: 8px 16px;
+  cursor: pointer; transition: all 0.2s; backdrop-filter: blur(10px);
+}
+.tray-pill.visible { display: flex; animation: riseIn 0.35s ease; }
+.tray-pill:hover { border-color: rgba(242,235,217,0.25); background: rgba(14,11,6,0.95); }
+.tray-pill.amber { border-color: rgba(200,144,42,0.3); }
+.tray-pill.amber:hover { border-color: rgba(200,144,42,0.6); }
+.pill-dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(242,235,217,0.4); flex-shrink: 0; }
+.pill-dot.amber { background: var(--amber); animation: blink 2s ease infinite; }
+.pill-label { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(242,235,217,0.45); white-space: nowrap; }
+.tray-pill.amber .pill-label { color: rgba(200,144,42,0.8); }
+
+/* ═══════════════════════════════════════════
+   Minimap — top right, below buttons
+═══════════════════════════════════════════ */
+#minimap {
+  position: fixed; top: 72px; right: 20px;
+  z-index: 15; display: none;
+}
+#minimap.visible { display: block; animation: riseIn 0.3s ease; }
+.minimap-box {
+  width: 140px; height: 140px;
   background: rgba(14,11,6,0.82);
   border: 1px solid rgba(242,235,217,0.1);
-  border-radius: 10px; padding: 16px 18px;
-  backdrop-filter: blur(10px);
-  opacity: 0; pointer-events: none;
-  transform: translateY(6px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  border-radius: 10px; overflow: hidden;
+  backdrop-filter: blur(10px); position: relative;
 }
-#zone-card.visible { opacity: 1; pointer-events: all; transform: translateY(0); }
-.zc-zone-label { font-size: 8px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--amber); margin-bottom: 5px; }
-.zc-name { font-family: 'Cormorant Garamond', serif; font-size: 17px; font-style: italic; color: var(--parchment); margin-bottom: 8px; }
-.zc-text { font-size: 11px; color: rgba(242,235,217,0.5); line-height: 1.65; }
+.minimap-label {
+  font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(242,235,217,0.25); text-align: center;
+  padding: 6px 0 4px; border-bottom: 1px solid rgba(242,235,217,0.06);
+}
+.minimap-canvas-wrap {
+  position: relative; width: 140px; height: 112px;
+}
+#minimapCanvas { width: 140px; height: 112px; display: block; }
+.minimap-you {
+  position: absolute; width: 8px; height: 8px;
+  background: var(--amber); border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px rgba(200,144,42,0.8);
+  transition: left 0.3s ease, top 0.3s ease;
+  pointer-events: none;
+}
 
 /* ── Side Panel ── */
 #panel {
@@ -588,44 +675,7 @@ html, body {
 .med-minimize:hover { background: rgba(242,235,217,0.12); color: var(--parchment); }
 
 /* Minimized pill — bottom center */
-#med-pill {
-  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
-  z-index: 80; display: none;
-  background: rgba(14,11,6,0.85);
-  border: 1px solid rgba(200,144,42,0.3);
-  border-radius: 99px; padding: 10px 20px;
-  cursor: pointer; backdrop-filter: blur(10px);
-  transition: all 0.2s; white-space: nowrap;
-}
-#med-pill:hover { background: rgba(14,11,6,0.95); border-color: rgba(200,144,42,0.6); }
-#med-pill.visible { display: flex; align-items: center; gap: 10px; animation: riseIn 0.4s ease; }
-.pill-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); animation: blink 2s ease infinite; }
-.pill-text { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(242,235,217,0.6); }
-
-/* Zone card minimize button */
-#zone-card-minimize {
-  position: absolute; top: 10px; right: 10px;
-  width: 22px; height: 22px; border-radius: 50%;
-  background: rgba(242,235,217,0.06); border: 1px solid rgba(242,235,217,0.08);
-  color: rgba(242,235,217,0.3); cursor: pointer; font-size: 10px;
-  display: flex; align-items: center; justify-content: center;
-  transition: all 0.2s;
-}
-#zone-card-minimize:hover { background: rgba(242,235,217,0.12); color: var(--parchment); }
-
-/* Zone pill — bottom left when minimized */
-#zone-pill {
-  position: fixed; bottom: 28px; left: 28px;
-  z-index: 80; display: none;
-  background: rgba(14,11,6,0.82);
-  border: 1px solid rgba(242,235,217,0.1);
-  border-radius: 99px; padding: 8px 16px;
-  cursor: pointer; backdrop-filter: blur(10px);
-  transition: all 0.2s;
-}
-#zone-pill:hover { border-color: rgba(242,235,217,0.25); }
-#zone-pill.visible { display: flex; align-items: center; gap: 8px; animation: riseIn 0.3s ease; }
-.zone-pill-name { font-size: 11px; color: rgba(242,235,217,0.5); letter-spacing: 0.08em; font-style: italic; font-family: 'Cormorant Garamond', serif; }
+/* tray system replaces old pills */
 
 /* Begin btn */
 .med-begin-btn {
@@ -661,50 +711,88 @@ html, body {
 
 <!-- HUD -->
 <div id="hud">
-  <button class="hud-panel-btn" onclick="togglePanel()" id="panelBtn">
-    <span></span><span></span><span></span>
-  </button>
-  <p class="hud-world-name" id="hudWorldName"></p>
+  <!-- Top left: panel toggle + world name -->
+  <div class="hud-topleft">
+    <button class="hud-panel-btn" onclick="togglePanel()" id="panelBtn">
+      <span></span><span></span><span></span>
+    </button>
+    <p class="hud-world-name" id="hudWorldName"></p>
+  </div>
 
+  <!-- Top right: explorer + minimap toggles -->
+  <div class="hud-topright">
+    <button class="hud-icon-btn" id="exploreBtn" onclick="toggleExplorer()">
+      ⊕ <span>Explorer</span><span class="key-badge">F</span>
+    </button>
+    <button class="hud-icon-btn" id="minimapBtn" onclick="toggleMinimap()">
+      ◎ <span>Map</span><span class="key-badge">M</span>
+    </button>
+  </div>
+
+  <!-- Bottom right: audio pill -->
   <div class="hud-audio">
     <button class="audio-btn" id="btnAmbient" onclick="toggleAmbient()">
-      ♩<span class="tooltip">Ambient</span>
+      ♩<span class="tooltip">Ambient · A</span>
     </button>
+    <div class="audio-divider"></div>
     <button class="audio-btn" id="btnSfx" onclick="toggleSfx()">
-      ♫<span class="tooltip">Nature sounds</span>
+      ♫<span class="tooltip">Nature sounds · S</span>
     </button>
   </div>
-  <p class="hud-hint">drag · scroll · right-drag to pan</p>
 
-  <button class="hud-explore-btn" id="exploreBtn" onclick="toggleExplorer()">⊕ Explorer</button>
+  <p class="hud-hint">drag · scroll · right-drag to pan · E for worlds</p>
 
-  <div id="coords">
-    <p class="coords-title">Camera Position</p>
-    <div class="coords-row"><span>X</span> <span id="cx">0.000</span></div>
-    <div class="coords-row"><span>Y</span> <span id="cy">0.000</span></div>
-    <div class="coords-row"><span>Z</span> <span id="cz">0.000</span></div>
-    <button class="coords-copy" onclick="copyCoords()">⎘ Copy coordinates</button>
-  </div>
-
+  <!-- Zone notification center -->
   <div id="zone-notify">
     <p class="zone-name" id="zoneNameText"></p>
     <p class="zone-sub" id="zoneSubText"></p>
   </div>
 
-  <div id="zone-card" style="position:relative">
-    <button id="zone-card-minimize" onclick="minimizeZoneCard()" title="Minimize">−</button>
-    <p class="zc-zone-label">You are in</p>
-    <p class="zc-name" id="zcName"></p>
+  <!-- Coords (shown when explorer active) -->
+  <div id="coords">
+    <p class="coords-title">Camera Position</p>
+    <div class="coords-row"><span>X</span><span id="cx">0.000</span></div>
+    <div class="coords-row"><span>Y</span><span id="cy">0.000</span></div>
+    <div class="coords-row"><span>Z</span><span id="cz">0.000</span></div>
+    <button class="coords-copy" onclick="copyCoords()">⎘ Copy coordinates</button>
+  </div>
+
+  <!-- Minimap (shown when map active) -->
+  <div id="minimap">
+    <div class="minimap-box">
+      <p class="minimap-label">You are here</p>
+      <div class="minimap-canvas-wrap">
+        <canvas id="minimapCanvas" width="140" height="112"></canvas>
+        <div class="minimap-you" id="minimapDot"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Notification tray — bottom left, single home -->
+<div id="tray">
+  <!-- Zone card -->
+  <div id="zone-card">
+    <div class="zc-header">
+      <div class="zc-header-left">
+        <p class="zc-zone-label">You are in</p>
+        <p class="zc-name" id="zcName"></p>
+      </div>
+      <button class="zc-minimize" onclick="minimizeZoneCard()">−</button>
+    </div>
     <p class="zc-text" id="zcText"></p>
   </div>
 
-  <!-- Minimized pills -->
-  <div id="med-pill" onclick="restoreMeditationPanel()">
+  <!-- Zone pill (minimized zone card) -->
+  <div class="tray-pill" id="zone-pill" onclick="restoreZoneCard()">
     <div class="pill-dot"></div>
-    <span class="pill-text">Meditation Guide</span>
+    <span class="pill-label" id="zonePillName"></span>
   </div>
-  <div id="zone-pill" onclick="restoreZoneCard()">
-    <span class="zone-pill-name" id="zonePillName"></span>
+
+  <!-- Meditation pill (minimized meditation panel) -->
+  <div class="tray-pill amber" id="med-pill" onclick="restoreMeditationPanel()">
+    <div class="pill-dot amber"></div>
+    <span class="pill-label">Meditation Guide</span>
   </div>
 </div>
 
@@ -863,7 +951,7 @@ function buildCard(world) {
 
   const descContent = world.description
     ? world.description
-    : (apiKey ? `<span class="wc-desc-generating">Generating description…</span>` : '<em style="color:var(--ink3)">Add an API key to generate descriptions</em>');
+    : (apiKey ? `<span class="wc-desc-generating">Generating description…</span>` : '');
 
   const musicBadge = world.music
     ? `<span class="wc-music-badge">♪ Custom track</span>`
@@ -1141,11 +1229,11 @@ window.toggleExplorer = function() {
   explorerOn = !explorerOn;
   const btn    = document.getElementById('exploreBtn');
   const coords = document.getElementById('coords');
+  // If minimap is open, close it first (they share same top-right space)
+  if (explorerOn && minimapOn) toggleMinimap();
   if (explorerOn) {
     btn.classList.add('active');
     coords.classList.add('visible');
-    // Hide zone card while exploring
-    document.getElementById('zone-card').classList.remove('visible');
     startCoordLoop();
   } else {
     btn.classList.remove('active');
@@ -1157,13 +1245,12 @@ window.toggleExplorer = function() {
 function startCoordLoop() {
   if (frameLoop) return;
   frameLoop = setInterval(() => {
-    if (!viewer) return;
-    const cam = viewer.camera;
-    if (!cam) return;
-    const p = cam.position;
+    if (!viewer?.camera) return;
+    const p = viewer.camera.position;
     document.getElementById('cx').textContent = p.x.toFixed(3);
     document.getElementById('cy').textContent = p.y.toFixed(3);
     document.getElementById('cz').textContent = p.z.toFixed(3);
+    if (minimapOn) drawMinimap(p);
   }, 100);
 }
 
@@ -1184,6 +1271,98 @@ window.copyCoords = function() {
 };
 
 // ─────────────────────────────────────────────
+// Minimap
+// ─────────────────────────────────────────────
+let minimapOn = false;
+let minimapLoop = null;
+
+window.toggleMinimap = function() {
+  minimapOn = !minimapOn;
+  const btn = document.getElementById('minimapBtn');
+  const map = document.getElementById('minimap');
+  // If explorer is open, close it (shared space)
+  if (minimapOn && explorerOn) toggleExplorer();
+  if (minimapOn) {
+    btn.classList.add('active');
+    map.classList.add('visible');
+    drawMinimapZones();
+    minimapLoop = setInterval(() => {
+      if (!viewer?.camera) return;
+      drawMinimap(viewer.camera.position);
+    }, 150);
+  } else {
+    btn.classList.remove('active');
+    map.classList.remove('visible');
+    clearInterval(minimapLoop);
+    minimapLoop = null;
+  }
+};
+
+function drawMinimapZones() {
+  const canvas = document.getElementById('minimapCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 140, H = 112;
+  ctx.clearRect(0, 0, W, H);
+
+  const zones = window.ZONES[currentWorld?.id] || [];
+  if (!zones.length) {
+    ctx.fillStyle = 'rgba(242,235,217,0.06)';
+    ctx.fillRect(0, 0, W, H);
+    return;
+  }
+
+  // Find bounds of all zone centers
+  const xs = zones.map(z => z.center[0]);
+  const zs = zones.map(z => z.center[2]);
+  const minX = Math.min(...xs) - 3, maxX = Math.max(...xs) + 3;
+  const minZ = Math.min(...zs) - 3, maxZ = Math.max(...zs) + 3;
+  window._mmBounds = { minX, maxX, minZ, maxZ };
+
+  const toScreen = (wx, wz) => ({
+    x: ((wx - minX) / (maxX - minX)) * (W - 20) + 10,
+    y: ((wz - minZ) / (maxZ - minZ)) * (H - 20) + 10,
+  });
+
+  // Background
+  ctx.fillStyle = 'rgba(10,8,4,0.0)';
+  ctx.fillRect(0, 0, W, H);
+
+  // Draw zones as circles
+  zones.forEach(zone => {
+    const sc = toScreen(zone.center[0], zone.center[2]);
+    const r  = Math.max(4, (zone.radius / (maxX - minX)) * (W - 20));
+    const isActive = currentZone?.id === zone.id;
+    ctx.beginPath();
+    ctx.arc(sc.x, sc.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = isActive ? 'rgba(200,144,42,0.2)' : 'rgba(242,235,217,0.05)';
+    ctx.fill();
+    ctx.strokeStyle = isActive ? 'rgba(200,144,42,0.7)' : 'rgba(242,235,217,0.2)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Zone label
+    ctx.fillStyle = isActive ? 'rgba(200,144,42,0.9)' : 'rgba(242,235,217,0.3)';
+    ctx.font = '8px DM Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(zone.name.split(' ').pop(), sc.x, sc.y + r + 10);
+  });
+}
+
+function drawMinimap(pos) {
+  const b = window._mmBounds;
+  if (!b) { drawMinimapZones(); return; }
+  drawMinimapZones();
+  const W = 140, H = 112;
+  const dot = document.getElementById('minimapDot');
+  if (!dot) return;
+  const px = ((pos.x - b.minX) / (b.maxX - b.minX)) * (W - 20) + 10;
+  const py = ((pos.z - b.minZ) / (b.maxZ - b.minZ)) * (H - 20) + 10;
+  dot.style.left = Math.max(4, Math.min(W - 4, px)) + 'px';
+  dot.style.top  = Math.max(4, Math.min(H - 4, py)) + 'px';
+}
+
+// ─────────────────────────────────────────────
 // Zone System
 // ─────────────────────────────────────────────
 let currentZone    = null;
@@ -1198,50 +1377,36 @@ function startZoneTracking(worldId) {
   zoneLoop = setInterval(() => {
     if (!viewer?.camera) return;
     const pos = viewer.camera.position;
-
-    let nearest = null;
-    let nearestDist = Infinity;
-
+    let nearest = null, nearestDist = Infinity;
     zones.forEach(zone => {
       const dx = pos.x - zone.center[0];
       const dy = pos.y - zone.center[1];
       const dz = pos.z - zone.center[2];
       const ry = zone.radiusY || zone.radius;
-      // Ellipsoid check: separate Y radius from XZ radius
       const xzDist = Math.sqrt(dx*dx + dz*dz);
       const inXZ = xzDist < zone.radius;
       const inY  = Math.abs(dy) < ry;
       const dist = Math.sqrt(dx*dx + (dy/ry*zone.radius)*(dy/ry*zone.radius) + dz*dz);
-      if (inXZ && inY && dist < nearestDist) {
-        nearest = zone;
-        nearestDist = dist;
-      }
+      if (inXZ && inY && dist < nearestDist) { nearest = zone; nearestDist = dist; }
     });
-
-    if (nearest?.id !== currentZone?.id) {
-      currentZone = nearest;
-      onZoneChange(nearest);
-    }
+    if (nearest?.id !== currentZone?.id) { currentZone = nearest; onZoneChange(nearest); }
+    // Redraw minimap when zone changes
+    if (minimapOn) drawMinimapZones();
   }, 300);
 }
 
 function stopZoneTracking() {
-  clearInterval(zoneLoop);
-  zoneLoop = null;
-  currentZone = null;
+  clearInterval(zoneLoop); zoneLoop = null; currentZone = null;
 }
 
 function onZoneChange(zone) {
   if (explorerOn) return;
-
-  // Zone name notification (center screen, fades)
   const notify = document.getElementById('zone-notify');
   const nameEl = document.getElementById('zoneNameText');
   const subEl  = document.getElementById('zoneSubText');
   const card   = document.getElementById('zone-card');
   const zcName = document.getElementById('zcName');
   const zcText = document.getElementById('zcText');
-
   clearTimeout(zoneNotifyTimer);
 
   if (zone) {
@@ -1249,34 +1414,25 @@ function onZoneChange(zone) {
     subEl.textContent  = zone.sub || '';
     notify.classList.add('show');
     zoneNotifyTimer = setTimeout(() => notify.classList.remove('show'), 3000);
-
     zcName.textContent = zone.name;
     zcText.textContent = zone.lore || '';
+    // Always show the card (not minimized) when entering a zone
+    document.getElementById('zone-pill').classList.remove('visible');
     card.classList.add('visible');
-
-    // Special zone actions
-    if (zone.onEnter === 'meditation') {
-      setTimeout(() => openMeditationPanel(), 1800);
-    }
-
-    // Adjust sfx volume for this zone
-    if (sfxOn && zone.sfxVolume !== undefined) {
-      fadeAudio(audioSfx, audioSfx.volume, zone.sfxVolume, 1500);
-    }
+    if (zone.onEnter === 'meditation') setTimeout(() => openMeditationPanel(), 1800);
+    if (sfxOn && zone.sfxVolume !== undefined) fadeAudio(audioSfx, audioSfx.volume, zone.sfxVolume, 1500);
   } else {
     notify.classList.remove('show');
     card.classList.remove('visible');
     document.getElementById('zone-pill').classList.remove('visible');
     document.getElementById('med-pill').classList.remove('visible');
     meditationOpen = false;
-
-    // Restore default sfx volume
     if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.3, 1500);
   }
 }
 
 // ─────────────────────────────────────────────
-// Minimize / Restore helpers
+// Tray — Minimize / Restore
 // ─────────────────────────────────────────────
 window.minimizeMeditationPanel = function() {
   document.getElementById('meditation-panel').classList.remove('visible');
@@ -1285,14 +1441,13 @@ window.minimizeMeditationPanel = function() {
 window.restoreMeditationPanel = function() {
   document.getElementById('med-pill').classList.remove('visible');
   document.getElementById('meditation-panel').classList.add('visible');
+  if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.04, 1000);
 };
 window.minimizeZoneCard = function() {
-  const card = document.getElementById('zone-card');
-  const pill = document.getElementById('zone-pill');
   const name = document.getElementById('zcName').textContent;
-  card.classList.remove('visible');
+  document.getElementById('zone-card').classList.remove('visible');
   document.getElementById('zonePillName').textContent = name;
-  pill.classList.add('visible');
+  document.getElementById('zone-pill').classList.add('visible');
 };
 window.restoreZoneCard = function() {
   document.getElementById('zone-pill').classList.remove('visible');
@@ -1307,16 +1462,34 @@ let meditationOpen = false;
 function openMeditationPanel() {
   if (meditationOpen) return;
   meditationOpen = true;
-  document.getElementById('meditation-panel').classList.add('visible');
-  // Quiet the sfx while panel is open
+  document.getElementById('med-pill').classList.add('visible');
   if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.04, 1000);
 }
-
 window.closeMeditationPanel = function() {
   meditationOpen = false;
   document.getElementById('meditation-panel').classList.remove('visible');
-  if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.05, 1000);
+  document.getElementById('med-pill').classList.remove('visible');
+  if (sfxOn) fadeAudio(audioSfx, audioSfx.volume, 0.3, 1000);
 };
+
+// ─────────────────────────────────────────────
+// Keyboard Shortcuts
+// ─────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  // Don't fire when typing in an input
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  switch(e.key.toLowerCase()) {
+    case 'e': togglePanel(); break;
+    case 'm': toggleMinimap(); break;
+    case 'f': toggleExplorer(); break;
+    case 'escape':
+      closePanel();
+      if (document.getElementById('meditation-panel').classList.contains('visible')) {
+        window.minimizeMeditationPanel();
+      }
+      break;
+  }
+});
 
 // ─────────────────────────────────────────────
 // Start
